@@ -4,7 +4,7 @@ Switch macOS spaces instantly, with no sliding animation.
 
 https://github.com/user-attachments/assets/037422c9-3fb7-41cd-8da7-58d28c4c8eff
 
-This is a personal fork of [InstantSpaceSwitcher](https://github.com/jurplel/InstantSpaceSwitcher) by jurplel. It's trimmed down to focus on left/right switching and has updates that I didn't want to wait on. Requires macOS 27.
+This is a personal fork of [InstantSpaceSwitcher](https://github.com/jurplel/InstantSpaceSwitcher) by jurplel. It's trimmed down to focus on left/right switching. Requires macOS 27.
 
 ## Features
 
@@ -34,9 +34,9 @@ This is a personal fork of [InstantSpaceSwitcher](https://github.com/jurplel/Ins
 <details>
 <summary>Tuning the FaceTime call window fix</summary>
 
-A window that shows on every space, like FaceTime's call window, still belongs to the origin space it was opened on. 
+A window that shows on every space, like FaceTime's call window, still belongs to the origin space it was opened on.
 
-An instant switch into that origin space can leave the window hidden, so those switches carry an extra little swipe movement (default 0.25) at the end. 
+An instant switch into that origin space can leave the window hidden, so those switches carry an extra little swipe movement (default 0.25) at the end.
 
 If the flicker is distracting, you can try lower swipes to reduce flicker. Values from 0.1 to 1.0 have worked. Changes apply on the next switch, no relaunch needed.
 
@@ -50,7 +50,7 @@ defaults delete com.interversehq.InstantSpaceSwitcher floatingWindowProgress    
 <details>
 <summary>Tuning the Smooth switching speed</summary>
 
-Smooth mode's slide speed is set by its fling velocity (default 15). 
+Smooth mode's slide speed is set by its fling velocity (default 15).
 
 You can try raising the velocity for a faster slide. Changes apply on the next switch, no relaunch needed.
 
