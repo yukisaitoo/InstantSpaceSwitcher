@@ -47,6 +47,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     ) { _ in
       iss_space_did_change()
     }
+
+    if let appIcon = Bundle.main.image(forResource: "ISS") ?? NSImage(named: "ISS") {
+      NSApp.applicationIconImage = appIcon
+    }
   }
 
   private func scheduleIssInitRetry() {

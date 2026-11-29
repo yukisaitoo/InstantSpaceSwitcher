@@ -70,6 +70,10 @@ rm -rf "${APP_BUNDLE:?}"
 mkdir -p "${APP_BUNDLE}/Contents/MacOS"
 cp "${BIN_PATH}/${PRODUCT_NAME}" "${APP_BUNDLE}/Contents/MacOS/"
 cp Info.plist "${APP_BUNDLE}/Contents/"
+mkdir -p "${APP_BUNDLE}/Contents/Resources"
+if [ -d "Resources" ]; then
+  cp -R Resources/* "${APP_BUNDLE}/Contents/Resources/"
+fi
 
 GIT_SHA=$(git rev-parse --short HEAD 2>/dev/null || echo "unknown")
 echo "Injecting git SHA: ${GIT_SHA}"
