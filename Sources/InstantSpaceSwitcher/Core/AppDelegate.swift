@@ -46,6 +46,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     ) { _ in
       iss_space_did_change()
     }
+
+    OSDWindow.shared.prewarm()
   }
 
   private func scheduleIssInitRetry() {

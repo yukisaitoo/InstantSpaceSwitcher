@@ -47,6 +47,14 @@ final class OSDWindow {
     ])
   }
 
+  /// Builds the window and draws it once, invisibly, so the first switch doesn't pay for it.
+  /// Never ordered in, so show() still places it on the right space.
+  func prewarm() {
+    window.alphaValue = 0
+    window.contentView?.layoutSubtreeIfNeeded()
+    window.display()
+  }
+
   func show(message: String) {
     guard Settings.showOSD else { return }
     if iss_is_mission_control_active() && !Settings.showOSDInMissionControl {
