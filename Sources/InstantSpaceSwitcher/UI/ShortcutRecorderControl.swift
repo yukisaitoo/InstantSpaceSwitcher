@@ -64,7 +64,11 @@ final class ShortcutRecorderControl: NSView {
       guard isRecording != oldValue else { return }
       needsDisplay = true
       updateAccessibilityValue()
-      isRecording ? startRecording() : stopRecording()
+      if isRecording {
+        startRecording()
+      } else {
+        stopRecording()
+      }
     }
   }
 
@@ -196,7 +200,7 @@ final class ShortcutRecorderControl: NSView {
     path.lineWidth = 1
     path.stroke()
 
-    let text = isRecording ? "Press keys..." : (currentShortcut?.displayString ?? "Click to record")
+    let text = isRecording ? "Press keys…" : (currentShortcut?.displayString ?? "Click to record")
     let attributes: [NSAttributedString.Key: Any] = [
       .font: NSFont.systemFont(ofSize: 13),
       .foregroundColor: NSColor.labelColor

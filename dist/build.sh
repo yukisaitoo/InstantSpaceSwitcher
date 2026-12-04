@@ -33,6 +33,11 @@ for arg in "$@"; do
       echo "                     Accessibility grant after each rebuild."
       exit 0
       ;;
+    *)
+      echo "Unknown option: $arg" >&2
+      echo "Usage: $0 [--clean] [--debug] [--no-install] [--help]" >&2
+      exit 1
+      ;;
   esac
 done
 
@@ -60,6 +65,8 @@ fi
 APP_BUNDLE="${BUILD_DIR}/${PRODUCT_NAME}.app"
 
 echo "Building (${BUILD_CONFIG})..."
+# --disable-sandbox: SwiftPM sandboxes manifest evaluation, and that sandbox can't nest
+# inside an already sandboxed shell. The package has no plugins or dependencies.
 swift build -c "${BUILD_CONFIG}" --arch arm64 --build-path "${BUILD_DIR}" --disable-sandbox
 BIN_PATH=$(swift build -c "${BUILD_CONFIG}" --arch arm64 --build-path "${BUILD_DIR}" --show-bin-path)
 

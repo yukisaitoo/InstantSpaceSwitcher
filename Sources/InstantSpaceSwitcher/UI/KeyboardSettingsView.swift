@@ -1,9 +1,12 @@
 import SwiftUI
 
 struct KeyboardSettingsView: View {
+  /// A recorded shortcut that's saved only if the user confirms the warning
   private struct PendingShortcut {
     let combination: HotkeyCombination
     let identifier: HotkeyIdentifier
+    let title: String
+    let message: String
   }
 
   @ObservedObject private var store = HotkeyStore.shared
@@ -11,7 +14,7 @@ struct KeyboardSettingsView: View {
 
   /// The other shortcut that already uses the recorded keys
   @State private var conflict: HotkeyIdentifier?
-  @State private var takenBySystem: PendingShortcut?
+  @State private var pending: PendingShortcut?
   @State private var failed: (identifier: HotkeyIdentifier, issue: HotkeyManager.Issue)?
 
   var body: some View {
@@ -33,11 +36,11 @@ struct KeyboardSettingsView: View {
     } message: { other in
       Text("This shortcut is already assigned to \(other.displayName).")
     }
-    .alert(
-      "macOS already uses this shortcut", isPresented: Binding(isPresent: $takenBySystem), presenting: takenBySystem
-    ) { pending in
+    .alert(pending?.title ?? "", isPresented: Binding(isPresent: $pending), presenting: pending) { pending in
       Button("Use Anyway") { store.update(pending.combination, for: pending.identifier) }
       Button("Cancel", role: .cancel) {}
+    } message: { pending in
+      Text(pending.message)
     }
     .alert(
       failed.map { "\($0.identifier.displayName): \($0.issue.message)" } ?? "",
@@ -45,8 +48,8 @@ struct KeyboardSettingsView: View {
     ) {}
     // Only problems that appear while Settings is open, i.e. caused by a change made here
     .onChange(of: manager.issues) { old, new in
-      if let (identifier, issue) = new.first(where: { old[$0.key] != $0.value }) {
-        failed = (identifier, issue)
+      if let (identifier, failure) = new.first(where: { old[$0.key] != $0.value }) {
+        failed = (identifier, failure.issue)
       }
     }
   }
@@ -72,10 +75,19 @@ struct KeyboardSettingsView: View {
   }
 
   private func record(_ combination: HotkeyCombination, for identifier: HotkeyIdentifier) {
+    let isNew = combination != store.combination(for: identifier)
     if let other = HotkeyIdentifier.allCases.first(where: { $0 != identifier && store.combination(for: $0) == combination }) {
       conflict = other
-    } else if combination != store.combination(for: identifier), combination.isTakenBySystem {
-      takenBySystem = PendingShortcut(combination: combination, identifier: identifier)
+    } else if isNew, combination.isTakenBySystem {
+      pending = PendingShortcut(
+        combination: combination, identifier: identifier,
+        title: "macOS already uses this shortcut",
+        message: "It's turned on in System Settings › Keyboard › Keyboard Shortcuts.")
+    } else if isNew, combination.isCommonAppShortcut {
+      pending = PendingShortcut(
+        combination: combination, identifier: identifier,
+        title: "Apps use this shortcut",
+        message: "\(combination.displayString) is likely a command in many apps. Using it here takes it away from all of them.")
     } else {
       store.update(combination, for: identifier)
     }

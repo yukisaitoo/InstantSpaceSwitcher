@@ -100,6 +100,19 @@ static bool extract_space_info_from_display(CFDictionaryRef displayDict,
     return foundActive;
 }
 
+bool iss_space_position_in_display(CFDictionaryRef display, uint64_t globalActiveSpace,
+                                   unsigned int *outIndex, unsigned int *outCount) {
+    ISSSpaceInfo info;
+    memset(&info, 0, sizeof(info));
+    if (!display || CFGetTypeID(display) != CFDictionaryGetTypeID() ||
+        !extract_space_info_from_display(display, globalActiveSpace, &info)) {
+        return false;
+    }
+    *outIndex = info.currentIndex;
+    *outCount = info.spaceCount;
+    return true;
+}
+
 static CFStringRef copy_cursor_display_uuid(void) {
     CGEventRef event = CGEventCreate(NULL);
     if (!event) {
@@ -160,10 +173,10 @@ static bool load_space_info(ISSSpaceInfo *info) {
         return false;
     }
 
+    // Only a fallback for a display without its own current space, so 0 isn't fatal
     CGSSpaceID activeSpace = CGSGetActiveSpace(connection);
     if (activeSpace == 0) {
-        os_log_error(swipeLog, "CGSGetActiveSpace returned 0");
-        return false;
+        os_log_debug(swipeLog, "CGSGetActiveSpace returned 0");
     }
 
     CFStringRef displayIdentifier = copy_cursor_display_uuid();
@@ -299,7 +312,7 @@ static bool dict_double(CFDictionaryRef dict, CFStringRef key, double *out) {
            CFNumberGetValue(number, kCFNumberDoubleType, out);
 }
 
-// Visible, normal-layer windows. Menu bar and system overlay layers, invisible
+// Visible windows below the menu bar level. Menu bar and system overlay layers, invisible
 // helpers and tiny windows can't be a call window and shouldn't slow switches.
 static bool is_floating_window_candidate(CFDictionaryRef info) {
     double layer = 0, alpha = 0;
@@ -420,7 +433,7 @@ static bool post_dock_swipe(CGSGesturePhase phase, ISSDirection direction, doubl
     // Fields a real trackpad swipe carries (from FasterSwiper's traces).
     CGEventSetIntegerValueField(event, kCGEventGesturePhaseAlias, phase);
     CGEventSetDoubleValueField(event, kCGEventGestureZoomDeltaY, 3.0);
-    CGEventSetDoubleValueField(event, kCGEventSourceUnixProcessIDAlias, (double)mach_absolute_time());
+    CGEventSetDoubleValueField(event, kCGEventGestureSwipeMachTimestamp, (double)mach_absolute_time());
     CGEventSetDoubleValueField(event, kCGEventGestureSwipePositionX, 0.1);
     // Set before augmenting, which rebuilds the event from its serialized fields
     CGEventSetIntegerValueField(event, kCGEventSourceUserData, kSyntheticEventTag);
@@ -549,6 +562,8 @@ static CGEventRef handle_dock_swipe(CGEventRef event) {
     case kCGSGesturePhaseBegan:
         if (onscreen_windows_match(iss_is_expose_detected_in_window_list)) {
             os_log_debug(swipeLog, "began: App Expose detected, passing swipe through");
+            // A stuck state from a missed ended event would otherwise swallow this swipe
+            reset_swipe_state();
             return event;
         }
         swipeTracking = true;
@@ -594,8 +609,13 @@ static CGEventRef event_tap_callback(CGEventTapProxy proxy, CGEventType type,
 
     if (type == kCGEventTapDisabledByTimeout || type == kCGEventTapDisabledByUserInput) {
         CGEventTapEnable(globalTap, true);
-        // The swipe's ended event may have slipped past while disabled
-        reset_swipe_state();
+        // Keep a swipe that's still going, so the rest of it (including the real ended
+        // event, which would switch again) stays neutralized. If its ended event slipped
+        // past while disabled, the next Began resets the state and the stale check
+        // below frees companion events.
+        if (CFAbsoluteTimeGetCurrent() - lastSwipeEventTime > kStaleSwipeTimeout) {
+            reset_swipe_state();
+        }
         return event;
     }
 
@@ -642,6 +662,12 @@ bool iss_init(void) {
         NULL
     );
     if (!globalTap) {
+        static bool loggedFailure = false;
+        if (!loggedFailure) {
+            os_log_error(swipeLog, "CGEventTapCreate failed (trusted=%d); retrying every second",
+                         AXIsProcessTrusted());
+            loggedFailure = true;
+        }
         return false;
     }
 

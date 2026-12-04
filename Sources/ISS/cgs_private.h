@@ -31,8 +31,8 @@ enum {
     kCGEventGesturePhase = 132,
     kCGEventGesturePhaseAlias = 134,
     kCGEventGestureZoomDeltaY = 138,
-    // Real swipes carry a mach timestamp here, despite the name
-    kCGEventSourceUnixProcessIDAlias = 169,
+    // Real swipes carry a mach timestamp here
+    kCGEventGestureSwipeMachTimestamp = 169,
 };
 
 // See IOHIDEventType enum in IOHIDFamily

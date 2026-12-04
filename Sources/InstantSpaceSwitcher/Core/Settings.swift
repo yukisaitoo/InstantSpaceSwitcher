@@ -1,5 +1,6 @@
 import Foundation
 
+/// Read-only access for code outside the settings views, which write through @AppStorage.
 enum Settings {
   enum Key {
     static let swipeOverride = "swipeOverride"
@@ -8,40 +9,35 @@ enum Settings {
     static let showOSD = "showOSD"
     static let osdDurationMs = "osdDurationMs"
     static let showOSDInMissionControl = "showOSDInMissionControl"
+    static let showMenuBarIcon = "showMenuBarIcon"
   }
 
   static let defaultOverlayDetectionEnabled = true
+  static let defaultShowMenuBarIcon = true
   static let defaultOSDDurationMs = 500
 
   private static var defaults: UserDefaults { .standard }
 
-  static var swipeOverride: Bool {
-    get { defaults.bool(forKey: Key.swipeOverride) }
-    set { defaults.set(newValue, forKey: Key.swipeOverride) }
-  }
+  static var swipeOverride: Bool { defaults.bool(forKey: Key.swipeOverride) }
 
-  static var smoothSwitching: Bool {
-    get { defaults.bool(forKey: Key.smoothSwitching) }
-    set { defaults.set(newValue, forKey: Key.smoothSwitching) }
-  }
+  static var smoothSwitching: Bool { defaults.bool(forKey: Key.smoothSwitching) }
 
   static var overlayDetectionEnabled: Bool {
-    get { defaults.object(forKey: Key.overlayDetectionEnabled) as? Bool ?? defaultOverlayDetectionEnabled }
-    set { defaults.set(newValue, forKey: Key.overlayDetectionEnabled) }
+    defaults.object(forKey: Key.overlayDetectionEnabled) as? Bool ?? defaultOverlayDetectionEnabled
   }
 
-  static var showOSD: Bool {
-    get { defaults.bool(forKey: Key.showOSD) }
-    set { defaults.set(newValue, forKey: Key.showOSD) }
-  }
+  static var showOSD: Bool { defaults.bool(forKey: Key.showOSD) }
 
-  static var osdDurationMs: Int {
-    get { defaults.object(forKey: Key.osdDurationMs) as? Int ?? defaultOSDDurationMs }
-    set { defaults.set(newValue, forKey: Key.osdDurationMs) }
-  }
+  static var osdDurationMs: Int { defaults.object(forKey: Key.osdDurationMs) as? Int ?? defaultOSDDurationMs }
 
-  static var showOSDInMissionControl: Bool {
-    get { defaults.bool(forKey: Key.showOSDInMissionControl) }
-    set { defaults.set(newValue, forKey: Key.showOSDInMissionControl) }
+  static var showOSDInMissionControl: Bool { defaults.bool(forKey: Key.showOSDInMissionControl) }
+
+  static var showMenuBarIcon: Bool { defaults.showMenuBarIcon }
+}
+
+extension UserDefaults {
+  /// Named after Settings.Key.showMenuBarIcon, so key-value observing sees @AppStorage writes.
+  @objc dynamic var showMenuBarIcon: Bool {
+    object(forKey: Settings.Key.showMenuBarIcon) as? Bool ?? Settings.defaultShowMenuBarIcon
   }
 }

@@ -16,6 +16,12 @@ final class HotkeyManager: ObservableObject {
     }
   }
 
+  /// Carries the combination so a new shortcut failing the same way still counts as a change.
+  struct Failure: Equatable {
+    let combination: HotkeyCombination
+    let issue: Issue
+  }
+
   private struct Entry {
     let combination: HotkeyCombination
     let handler: () -> Void
@@ -24,7 +30,7 @@ final class HotkeyManager: ObservableObject {
   private static let signature: OSType = 0x4953_5320 // "ISS "
 
   /// Shortcuts that are enabled but not working.
-  @Published private(set) var issues: [HotkeyIdentifier: Issue] = [:]
+  @Published private(set) var issues: [HotkeyIdentifier: Failure] = [:]
 
   private var entries: [HotkeyIdentifier: Entry] = [:]
   private var refs: [HotkeyIdentifier: EventHotKeyRef] = [:]
@@ -34,7 +40,11 @@ final class HotkeyManager: ObservableObject {
     didSet {
       guard isPaused != oldValue else { return }
       for identifier in entries.keys {
-        isPaused ? unregisterCarbon(identifier) : registerCarbon(identifier)
+        if isPaused {
+          unregisterCarbon(identifier)
+        } else {
+          registerCarbon(identifier)
+        }
       }
     }
   }
@@ -91,7 +101,8 @@ final class HotkeyManager: ObservableObject {
       refs[identifier] = ref
       issues.removeValue(forKey: identifier)
     } else {
-      issues[identifier] = status == eventHotKeyExistsErr ? .claimedByAnotherApp : .refused(status)
+      let issue: Issue = status == eventHotKeyExistsErr ? .claimedByAnotherApp : .refused(status)
+      issues[identifier] = Failure(combination: combination, issue: issue)
     }
   }
 

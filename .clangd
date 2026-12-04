@@ -1,6 +1,5 @@
 CompileFlags:
   Add:
-    - "-I${workspaceFolder}/Sources/ISS/include"
     - "-fretain-comments-from-system-headers"
     - "-Wall"
     - "-Wextra"

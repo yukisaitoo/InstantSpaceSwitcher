@@ -28,6 +28,11 @@ struct HotkeyCombination: Codable, Equatable {
     return modifiers & required != 0
   }
 
+  /// ⌘ without ⌃ or ⌥ is where apps put their own commands (⌘W, ⌘Q, ⌘⇧T…).
+  var isCommonAppShortcut: Bool {
+    modifiers & UInt32(cmdKey) != 0 && modifiers & (UInt32(controlKey) | UInt32(optionKey)) == 0
+  }
+
   /// Whether an enabled macOS shortcut (System Settings › Keyboard › Keyboard Shortcuts) uses the same keys.
   var isTakenBySystem: Bool {
     HotkeyCombination.systemShortcuts().contains(self)
@@ -74,7 +79,8 @@ struct HotkeyCombination: Codable, Equatable {
       return nil
     }
     let data = Unmanaged<CFData>.fromOpaque(layoutData).takeUnretainedValue()
-    let layout = unsafeBitCast(CFDataGetBytePtr(data), to: UnsafePointer<UCKeyboardLayout>.self)
+    guard let bytes = CFDataGetBytePtr(data) else { return nil }
+    let layout = UnsafeRawPointer(bytes).assumingMemoryBound(to: UCKeyboardLayout.self)
 
     var deadKeyState: UInt32 = 0
     var length = 0
@@ -96,7 +102,9 @@ struct HotkeyCombination: Codable, Equatable {
   private static let bareAllowedKeyCodes: Set<UInt32> = [
     UInt32(kVK_F1), UInt32(kVK_F2), UInt32(kVK_F3), UInt32(kVK_F4),
     UInt32(kVK_F5), UInt32(kVK_F6), UInt32(kVK_F7), UInt32(kVK_F8),
-    UInt32(kVK_F9), UInt32(kVK_F10), UInt32(kVK_F11), UInt32(kVK_F12)
+    UInt32(kVK_F9), UInt32(kVK_F10), UInt32(kVK_F11), UInt32(kVK_F12),
+    UInt32(kVK_F13), UInt32(kVK_F14), UInt32(kVK_F15), UInt32(kVK_F16),
+    UInt32(kVK_F17), UInt32(kVK_F18), UInt32(kVK_F19), UInt32(kVK_F20)
   ]
 
   private static let namedKeys: [Int: String] = [

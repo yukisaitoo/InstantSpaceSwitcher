@@ -4,7 +4,7 @@ import XCTest
 
 // Tests the App Exposé / Mission Control heuristic in ISS.c against window lists
 // shaped like CGWindowListCopyWindowInfo output. The window counts come from real
-// captures on macOS 26.2 with one and two displays.
+// captures on macOS 26.2 with one and two displays and haven't been re-verified on 27.
 
 /// The layer of the Dock's always-present desktop windows, one per display.
 private let wallpaperLayer = -2147483624

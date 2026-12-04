@@ -12,8 +12,7 @@ let package = Package(
             name: "ISS",
             linkerSettings: [
                 .linkedFramework("ApplicationServices"),
-                .linkedFramework("CoreFoundation"),
-                .linkedFramework("IOKit")
+                .linkedFramework("CoreFoundation")
             ]
         ),
         .executableTarget(

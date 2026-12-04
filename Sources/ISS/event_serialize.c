@@ -107,7 +107,7 @@ static size_t fill_iohid_payload(CGEventRef event, uint8_t *payload) {
     velocity->base.depth = 1;
     velocity->velocity_x = double_to_fixed1616(vel_x);
     velocity->velocity_y = double_to_fixed1616(vel_y);
-    return kMaxPayloadLength;
+    return sizeof(*header) + sizeof(*swipe) + sizeof(*velocity);
 }
 
 CGEventRef iss_create_augmented_dock_swipe_event(CGEventRef event) {

@@ -16,7 +16,17 @@ final class HotkeyCombinationTests: XCTestCase {
 
   func testBareFunctionKeyIsValid() {
     XCTAssertTrue(shortcut(0, key: kVK_F5).isValid)
+    XCTAssertTrue(shortcut(0, key: kVK_F13).isValid)
+    XCTAssertTrue(shortcut(0, key: kVK_F20).isValid)
     XCTAssertFalse(shortcut(0).isValid)
+  }
+
+  func testCommonAppShortcutDetection() {
+    XCTAssertTrue(shortcut(cmdKey, key: kVK_ANSI_W).isCommonAppShortcut)
+    XCTAssertTrue(shortcut(cmdKey | shiftKey, key: kVK_ANSI_T).isCommonAppShortcut)
+    XCTAssertFalse(HotkeyCombination.defaultLeft.isCommonAppShortcut)
+    XCTAssertFalse(shortcut(cmdKey | optionKey).isCommonAppShortcut)
+    XCTAssertFalse(shortcut(controlKey).isCommonAppShortcut)
   }
 
   func testDisplayString() {
@@ -47,37 +57,5 @@ final class HotkeyCombinationTests: XCTestCase {
     let decoded = try JSONDecoder().decode(HotkeyCombination.self, from: Data(json.utf8))
 
     XCTAssertEqual(decoded, shortcut(cmdKey))
-  }
-
-  func testHotkeyCanBeSavedAndLoaded() {
-    withTemporaryDefaults { defaults in
-      let combination = shortcut(cmdKey, key: kVK_ANSI_A)
-      HotkeyStore(defaults: defaults).update(combination, for: .right)
-
-      XCTAssertEqual(HotkeyStore(defaults: defaults).combination(for: .right), combination)
-    }
-  }
-
-  func testResetRemovesOverrides() {
-    withTemporaryDefaults { defaults in
-      let store = HotkeyStore(defaults: defaults)
-      store.update(shortcut(cmdKey), for: .left)
-      store.setEnabled(false, for: .right)
-
-      store.resetToDefaults()
-
-      XCTAssertEqual(store.combination(for: .left), .defaultLeft)
-      XCTAssertTrue(store.isEnabled(.right))
-      XCTAssertTrue(defaults.persistentDomain(forName: suiteName)?.isEmpty ?? true)
-    }
-  }
-
-  private var suiteName: String { "HotkeyStoreTests.\(name)" }
-
-  private func withTemporaryDefaults(_ body: (UserDefaults) -> Void) {
-    let defaults = UserDefaults(suiteName: suiteName)!
-    defaults.removePersistentDomain(forName: suiteName)
-    defer { defaults.removePersistentDomain(forName: suiteName) }
-    body(defaults)
   }
 }

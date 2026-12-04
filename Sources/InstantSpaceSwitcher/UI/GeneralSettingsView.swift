@@ -11,6 +11,7 @@ struct GeneralSettingsView: View {
   @AppStorage(Settings.Key.showOSD) private var showOSD = false
   @AppStorage(Settings.Key.osdDurationMs) private var osdDurationMs = Settings.defaultOSDDurationMs
   @AppStorage(Settings.Key.showOSDInMissionControl) private var showOSDInMissionControl = false
+  @AppStorage(Settings.Key.showMenuBarIcon) private var showMenuBarIcon = Settings.defaultShowMenuBarIcon
 
   @State private var launchAtLogin = false
   @State private var loginItemError: String?
@@ -19,6 +20,10 @@ struct GeneralSettingsView: View {
     Form {
       Section("System") {
         Toggle("Launch at login", isOn: Binding(get: { launchAtLogin }, set: setLaunchAtLogin))
+        Toggle(isOn: $showMenuBarIcon) {
+          Text("Show menu bar icon")
+          Text("When hidden, open the app again to get back to Settings")
+        }
         Toggle("Override swipe gesture", isOn: $swipeOverride)
         Picker("Switch speed", selection: $smoothSwitching) {
           Text("Instant").tag(false)
@@ -74,18 +79,14 @@ struct GeneralSettingsView: View {
         try SMAppService.mainApp.unregister()
       }
     } catch {
-      loginItemError = error.localizedDescription
+      // Re-enabling an item turned off in Login Items only needs approval there, which opens below
+      if !(enabled && SMAppService.mainApp.status == .requiresApproval) {
+        loginItemError = error.localizedDescription
+      }
     }
     refreshLaunchAtLogin()
     if enabled && SMAppService.mainApp.status == .requiresApproval {
       SMAppService.openSystemSettingsLoginItems()
     }
-  }
-}
-
-extension Binding where Value == Bool {
-  /// True while `item` has a value; setting false clears it. For alerts driven by an optional.
-  init<Item>(isPresent item: Binding<Item?>) {
-    self.init(get: { item.wrappedValue != nil }, set: { if !$0 { item.wrappedValue = nil } })
   }
 }

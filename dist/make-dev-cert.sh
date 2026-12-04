@@ -29,8 +29,10 @@
 #   trust for code signing ("no identity found").
 # - On the first builds macOS asks "codesign wants to use the key". Click
 #   "Always Allow" for silent builds, or "Allow" to be asked (twice) per build.
-#   Always Allow lets any program running as you sign with this certificate; the
-#   only thing it unlocks is this app's Accessibility grant.
+#   Always Allow means any program running as you can, without a prompt, sign code
+#   that macOS treats as this app, including its Accessibility permission (full
+#   keyboard, mouse and UI control of other apps). Choose "Allow" if you'd rather
+#   approve each build.
 
 set -eo pipefail
 
@@ -100,4 +102,6 @@ security find-identity -v -p codesigning
 echo ""
 echo "Next: ./dist/build.sh (the certificate is detected automatically)"
 echo "If an older build already had Accessibility permission, remove it there once (\"-\" button) and grant again."
-echo "The first build will ask whether codesign may use the key; choose \"Always Allow\" for silent builds."
+echo "The first build will ask whether codesign may use the key. \"Always Allow\" gives silent builds, but then"
+echo "any program running as you can sign code that inherits this app's Accessibility permission without a prompt;"
+echo "choose \"Allow\" to approve each build instead."

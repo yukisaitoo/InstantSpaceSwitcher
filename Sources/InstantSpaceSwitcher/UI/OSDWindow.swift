@@ -1,6 +1,7 @@
 import AppKit
 import ISS
 
+@MainActor
 final class OSDWindow {
   static let shared = OSDWindow()
 
@@ -18,8 +19,9 @@ final class OSDWindow {
     window.backgroundColor = .clear
     window.level = .statusBar
     // Not on all spaces: each number stays on the space it belongs to instead of
-    // riding along onto the next one until that space's number is shown
-    window.collectionBehavior = [.ignoresCycle]
+    // riding along onto the next one until that space's number is shown.
+    // fullScreenAuxiliary lets it join a full-screen app's space when shown there.
+    window.collectionBehavior = [.ignoresCycle, .fullScreenAuxiliary]
     window.ignoresMouseEvents = true
     window.hidesOnDeactivate = false
     window.animationBehavior = .none
@@ -57,7 +59,8 @@ final class OSDWindow {
     label.stringValue = message
 
     let mouseLocation = NSEvent.mouseLocation
-    if let screen = NSScreen.screens.first(where: { $0.frame.contains(mouseLocation) }) ?? NSScreen.main {
+    // NSMouseInRect counts the top edge as inside, where the menu bar puts the cursor
+    if let screen = NSScreen.screens.first(where: { NSMouseInRect(mouseLocation, $0.frame, false) }) ?? NSScreen.main {
       let screenFrame = screen.visibleFrame
       window.setFrameOrigin(NSPoint(x: screenFrame.midX - Self.size / 2, y: screenFrame.midY - Self.size / 2))
     }
@@ -79,9 +82,12 @@ final class OSDWindow {
     window.orderFrontRegardless()
 
     let duration = Double(Settings.osdDurationMs) / 1000.0
-    hideTimer = Timer.scheduledTimer(withTimeInterval: duration, repeats: false) { [weak self] _ in
-      self?.hide()
+    let timer = Timer(timeInterval: duration, repeats: false) { [weak self] _ in
+      MainActor.assumeIsolated { self?.hide() }
     }
+    // Common modes, so it still fades while a menu is tracking
+    RunLoop.main.add(timer, forMode: .common)
+    hideTimer = timer
   }
 
   // Smooth: the old number stays on its space and slides away with it. Instant
